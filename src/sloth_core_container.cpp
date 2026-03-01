@@ -5,6 +5,48 @@
 #include <rclcpp_components/component_manager.hpp>
 #include <class_loader/class_loader.hpp>
 
+struct ExecutorConfig {
+    std::vector<std::tuple<std::string, std::string>> node_names;
+    std::optional<std::vector<int>> cpu_ids;
+};
+
+struct ContainerConfig {
+    std::optional<std::vector<int>> process_cpu_ids;
+    std::vector<ExecutorConfig> executors;
+} config = {
+    .process_cpu_ids = std::vector<int>{1},
+    .executors = {
+        {
+            .node_names = {
+                {"libcant.so", "rclcpp_components::NodeFactoryTemplate<CantNode>"},
+            },
+            .cpu_ids = std::vector<int>{1}
+        },
+        {
+            .node_names = {
+                {"libpain_gss_component.so", "rclcpp_components::NodeFactoryTemplate<PainGss>"},
+                {"libpain_imu_component.so", "rclcpp_components::NodeFactoryTemplate<PainImu>"},
+                {"libpain_steeringangle_component.so", "rclcpp_components::NodeFactoryTemplate<PainSteeringAngle>"},
+                {"libpain_wheelspeeds_component.so", "rclcpp_components::NodeFactoryTemplate<PainWheelspeeds>"},
+            },
+            .cpu_ids = std::vector<int>{2}
+        },
+        {
+            .node_names = {
+                {"libstate_guessr_component.so", "rclcpp_components::NodeFactoryTemplate<StateGuessr>"},
+                {"libsloth_driver_pedals_component.so", "rclcpp_components::NodeFactoryTemplate<SlothDriver::Pedals>"},
+            },
+            .cpu_ids = std::vector<int>{3}
+        },
+        {
+            .node_names = {
+                {"librosbag2_transport.so", "rclcpp_components::NodeFactoryTemplate<rosbag2_transport::Recorder>"},
+            },
+            .cpu_ids = std::vector<int>{4, 5}
+        }
+    }
+};
+
 void pin_thread(std::thread &t, const std::vector<int>& cpu_ids) {
     cpu_set_t cpuset;
     CPU_ZERO(&cpuset);
@@ -14,7 +56,7 @@ void pin_thread(std::thread &t, const std::vector<int>& cpu_ids) {
 
     int rc = pthread_setaffinity_np(t.native_handle(), sizeof(cpu_set_t), &cpuset);
     if (rc != 0) {
-        std::cerr << "Error calling pthread_setaffinity_np: " << rc << "\n";
+        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling pthread_setaffinity_np: %d", rc);
     }
 }
 
@@ -22,15 +64,21 @@ void pin_thread(std::thread &t, int cpu_id) {
     pin_thread(t, std::vector<int>{cpu_id});
 }
 
-void pin_process(int cpu_id) {
+void pin_process(std::vector<int> cpu_ids) {
     cpu_set_t cpuset;
     CPU_ZERO(&cpuset);
-    CPU_SET(cpu_id, &cpuset);
+    for (int cpu_id : cpu_ids) {
+        CPU_SET(cpu_id, &cpuset);
+    }
 
     int rc = sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
     if (rc != 0) {
-        std::cerr << "Error calling sched_setaffinity: " << rc << "\n";
+        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity: %d", rc);
     }
+}
+
+void pin_process(int cpu_id) {
+    pin_process(std::vector<int>{cpu_id});
 }
 
 rclcpp_components::NodeInstanceWrapper create_node_instance(const std::string& library_name, const std::string& class_name) {
@@ -40,53 +88,36 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(const std::string& l
 }
 
 int main(int argc, char ** argv) {
-  pin_process(1); // Pin the entire process to CPU 1
+    if (config.process_cpu_ids.has_value()) {
+        pin_process(config.process_cpu_ids.value());
+    }
 
-  rclcpp::init(argc, argv);
-  
-  try {
-    auto cant = create_node_instance("libcant.so", "rclcpp_components::NodeFactoryTemplate<CantNode>");
-    auto pain_gss = create_node_instance("libpain_gss_component.so", "rclcpp_components::NodeFactoryTemplate<PainGss>");
-    auto pain_imu = create_node_instance("libpain_imu_component.so", "rclcpp_components::NodeFactoryTemplate<PainImu>");
-    auto pain_steeringangle = create_node_instance("libpain_steeringangle_component.so", "rclcpp_components::NodeFactoryTemplate<PainSteeringAngle>");
-    auto pain_wheelspeeds = create_node_instance("libpain_wheelspeeds_component.so", "rclcpp_components::NodeFactoryTemplate<PainWheelspeeds>");
-    auto state_guessr = create_node_instance("libstate_guessr_component.so", "rclcpp_components::NodeFactoryTemplate<StateGuessr>");
-    auto driver_pedals = create_node_instance("libsloth_driver_pedals_component.so", "rclcpp_components::NodeFactoryTemplate<SlothDriver::Pedals>");
-    auto rosbag_recorder = create_node_instance("librosbag2_transport.so", "rclcpp_components::NodeFactoryTemplate<rosbag2_transport::Recorder>");
-
-    rclcpp::executors::MultiThreadedExecutor executor_1;
-    executor_1.add_node(cant.get_node_base_interface(), true);
-    std::thread spin_thread_1([&executor_1]() { sleep(1); executor_1.spin(); });
+    rclcpp::init(argc, argv);
     
-    rclcpp::executors::MultiThreadedExecutor executor_2;
-    executor_2.add_node(pain_gss.get_node_base_interface(), true);
-    executor_2.add_node(pain_imu.get_node_base_interface(), true);
-    executor_2.add_node(pain_steeringangle.get_node_base_interface(), true);
-    executor_2.add_node(pain_wheelspeeds.get_node_base_interface(), true);
-    std::thread spin_thread_2([&executor_2]() { sleep(1); executor_2.spin(); });
+    std::vector<std::thread> executor_threads;
+    std::vector<rclcpp_components::NodeInstanceWrapper> node_instances; // keep node instances alive
 
-    rclcpp::executors::MultiThreadedExecutor executor_3;
-    executor_3.add_node(state_guessr.get_node_base_interface(), true);
-    executor_3.add_node(driver_pedals.get_node_base_interface(), true);
-    std::thread spin_thread_3([&executor_3]() { sleep(1); executor_3.spin(); });
+    for (const auto& executor_config : config.executors) {
+        rclcpp::executors::MultiThreadedExecutor* executor = new rclcpp::executors::MultiThreadedExecutor(rclcpp::ExecutorOptions());
 
-    rclcpp::executors::MultiThreadedExecutor executor_4;
-    executor_4.add_node(rosbag_recorder.get_node_base_interface(), true);
-    std::thread spin_thread_4([&executor_4]() { sleep(1); executor_4.spin(); });
+        for (const auto& [library_name, class_name] : executor_config.node_names) {
+            node_instances.push_back(create_node_instance(library_name, class_name));
+            executor->add_node(node_instances.back().get_node_base_interface(), true);
+            RCLCPP_INFO(rclcpp::get_logger("sloth_core_container"), "Added node %s from library %s to executor", class_name.c_str(), library_name.c_str());
+        }
+        
+        std::thread& t = executor_threads.emplace_back([executor]() { sleep(1); executor->spin(); });
 
-    pin_thread(spin_thread_1, 1); // Pin the spin thread to CPU 1
-    pin_thread(spin_thread_2, 2); // Pin the spin thread to CPU 2
-    pin_thread(spin_thread_3, 3); // Pin the spin thread to CPU 3
-    pin_thread(spin_thread_4, {4, 5}); // Pin the spin thread to CPU 4 and 5
-    
-    spin_thread_1.join();
-    spin_thread_2.join();
-    spin_thread_3.join();
-    spin_thread_4.join();
-  } catch (const std::exception& e) {
-    std::cerr << "Error creating nodes: " << e.what() << "\n";
-  }
+        if (executor_config.cpu_ids.has_value()) {
+            pin_thread(t, executor_config.cpu_ids.value());
+        }
+    }
 
-  rclcpp::shutdown();
-  return 0;
+    // wait for all executor threads to finish
+    for (auto& t : executor_threads) {
+        t.join();
+    }
+
+    rclcpp::shutdown();
+    return 0;
 }
