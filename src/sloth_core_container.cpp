@@ -42,7 +42,14 @@ struct ContainerConfig {
             .node_names = {
                 {"librosbag2_transport.so", "rclcpp_components::NodeFactoryTemplate<rosbag2_transport::Recorder>"},
             },
-            .cpu_ids = std::vector<int>{4, 5}
+            .cpu_ids = std::vector<int>{4}
+        },
+        {
+            .node_names = {
+                {"libsloth_inverters_component.so", "rclcpp_components::NodeFactoryTemplate<SlothInverters>"},
+                {"libsloth_sysel_state_machine_component.so", "rclcpp_components::NodeFactoryTemplate<SlothSysel::StateMachine>"},
+            },
+            .cpu_ids = std::vector<int>{5}
         }
     }
 };
