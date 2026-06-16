@@ -28,6 +28,7 @@ struct ContainerConfig {
                 {"libpain_imu_component.so", "rclcpp_components::NodeFactoryTemplate<PainImu>"},
                 {"libpain_steeringangle_component.so", "rclcpp_components::NodeFactoryTemplate<PainSteeringAngle>"},
                 {"libpain_wheelspeeds_component.so", "rclcpp_components::NodeFactoryTemplate<PainWheelspeeds>"},
+                // {"libpain_gps_component.so", "rclcpp_components::NodeFactoryTemplate<PainGps>"},
             },
             .cpu_ids = std::vector<int>{2}
         },
@@ -38,18 +39,24 @@ struct ContainerConfig {
             },
             .cpu_ids = std::vector<int>{3}
         },
-        {
-            .node_names = {
-                {"librosbag2_transport.so", "rclcpp_components::NodeFactoryTemplate<rosbag2_transport::Recorder>"},
-            },
-            .cpu_ids = std::vector<int>{4}
-        },
+        // {
+        //     .node_names = {
+        //         {"librosbag2_transport.so", "rclcpp_components::NodeFactoryTemplate<rosbag2_transport::Recorder>"},
+        //     },
+        //     .cpu_ids = std::vector<int>{4}
+        // },
         {
             .node_names = {
                 {"libsloth_inverters_component.so", "rclcpp_components::NodeFactoryTemplate<SlothInverters>"},
                 {"libsloth_sysel_state_machine_component.so", "rclcpp_components::NodeFactoryTemplate<SlothSysel::StateMachine>"},
+                {"libsloth_sysel_as_state_machine_component.so", "rclcpp_components::NodeFactoryTemplate<SlothSysel::AsStateMachine>"},
             },
             .cpu_ids = std::vector<int>{5}
+        },
+        {
+            .node_names = {
+                {"libTC_TV.so", "rclcpp_components::NodeFactoryTemplate<tc_tv::TC_TV>"},
+            }
         }
     }
 };
