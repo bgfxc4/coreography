@@ -5,9 +5,17 @@
 #include <rclcpp_components/component_manager.hpp>
 #include <class_loader/class_loader.hpp>
 
+
+
+enum class ExecutorType {
+    Singlethreaded,
+    Multithreaded,
+};
+
 struct ExecutorConfig {
     std::vector<std::tuple<std::string, std::string>> node_names;
     std::optional<std::vector<int>> cpu_ids;
+    ExecutorType executor_type = ExecutorType::Singlethreaded;
 };
 
 struct ContainerConfig {
@@ -20,7 +28,8 @@ struct ContainerConfig {
             .node_names = {
                 {"libcant.so", "rclcpp_components::NodeFactoryTemplate<CantNode>"},
             },
-            .cpu_ids = std::vector<int>{1}
+            .cpu_ids = std::vector<int>{1, 2},
+            .executor_type = ExecutorType::Multithreaded,
         },
         {
             .node_names = {
@@ -28,36 +37,48 @@ struct ContainerConfig {
                 {"libpain_imu_component.so", "rclcpp_components::NodeFactoryTemplate<PainImu>"},
                 {"libpain_steeringangle_component.so", "rclcpp_components::NodeFactoryTemplate<PainSteeringAngle>"},
                 {"libpain_wheelspeeds_component.so", "rclcpp_components::NodeFactoryTemplate<PainWheelspeeds>"},
-                // {"libpain_gps_component.so", "rclcpp_components::NodeFactoryTemplate<PainGps>"},
-            },
-            .cpu_ids = std::vector<int>{2}
-        },
-        {
-            .node_names = {
+                {"libpain_gps_component.so", "rclcpp_components::NodeFactoryTemplate<PainGps>"},
                 {"libstate_guessr_component.so", "rclcpp_components::NodeFactoryTemplate<StateGuessr>"},
                 {"libsloth_driver_pedals_component.so", "rclcpp_components::NodeFactoryTemplate<SlothDriver::Pedals>"},
             },
             .cpu_ids = std::vector<int>{3}
         },
-        // {
-        //     .node_names = {
-        //         {"librosbag2_transport.so", "rclcpp_components::NodeFactoryTemplate<rosbag2_transport::Recorder>"},
-        //     },
-        //     .cpu_ids = std::vector<int>{4}
-        // },
         {
             .node_names = {
                 {"libsloth_inverters_component.so", "rclcpp_components::NodeFactoryTemplate<SlothInverters>"},
                 {"libsloth_sysel_state_machine_component.so", "rclcpp_components::NodeFactoryTemplate<SlothSysel::StateMachine>"},
                 {"libsloth_sysel_as_state_machine_component.so", "rclcpp_components::NodeFactoryTemplate<SlothSysel::AsStateMachine>"},
             },
+            .cpu_ids = std::vector<int>{4}
+        },
+        {
+            .node_names = {
+                {"liburinay_component.so", "rclcpp_components::NodeFactoryTemplate<UrinayNode>"},
+                {"libtrajectory_calculator_component.so", "rclcpp_components::NodeFactoryTemplate<trajectory_calculator::TrajectoryCalculator>"},
+                {"liboptimization_component.so", "rclcpp_components::NodeFactoryTemplate<RacelineOptimization>"},
+            },
             .cpu_ids = std::vector<int>{5}
         },
         {
             .node_names = {
+                // {"libmapping_node.so", "rclcpp_components::NodeFactoryTemplate<MappingNode>"},
+                {"libbasic_motion_controller_component.so", "rclcpp_components::NodeFactoryTemplate<BasicMotionController>"},
+                {"libcubemars_bridge_component.so", "rclcpp_components::NodeFactoryTemplate<MotionToCanNode>"},
+            },
+            .cpu_ids = std::vector<int>{6}
+        },
+        {
+            .node_names = {
+                {"liblidar_perception_cuda_component.so", "rclcpp_components::NodeFactoryTemplate<perception_cuda::LidarPerceptionNode>"},
                 {"libTC_TV.so", "rclcpp_components::NodeFactoryTemplate<tc_tv::TC_TV>"},
-            }
-        }
+            },
+            .cpu_ids = std::vector<int>{7}
+        },
+        {
+            .node_names = {
+                {"libhesai_ros_driver_component.so", "rclcpp_components::NodeFactoryTemplate<HesaiDriverNode>"},
+            },
+        },
     }
 };
 
@@ -112,14 +133,19 @@ int main(int argc, char ** argv) {
     std::vector<rclcpp_components::NodeInstanceWrapper> node_instances; // keep node instances alive
 
     for (const auto& executor_config : config.executors) {
-        rclcpp::executors::MultiThreadedExecutor* executor = new rclcpp::executors::MultiThreadedExecutor(rclcpp::ExecutorOptions());
+        rclcpp::Executor* executor;
+        if (executor_config.executor_type == ExecutorType::Multithreaded) {
+            executor = new rclcpp::executors::MultiThreadedExecutor(rclcpp::ExecutorOptions());
+        } else {
+            executor = new rclcpp::executors::SingleThreadedExecutor(rclcpp::ExecutorOptions());
+        }
 
         for (const auto& [library_name, class_name] : executor_config.node_names) {
             node_instances.push_back(create_node_instance(library_name, class_name));
             executor->add_node(node_instances.back().get_node_base_interface(), true);
             RCLCPP_INFO(rclcpp::get_logger("sloth_core_container"), "Added node %s from library %s to executor", class_name.c_str(), library_name.c_str());
         }
-        
+
         std::thread& t = executor_threads.emplace_back([executor]() { sleep(1); executor->spin(); });
 
         if (executor_config.cpu_ids.has_value()) {
