@@ -61,8 +61,10 @@ struct ContainerConfig {
         },
         {
             .node_names = {
-                // {"libmapping_node.so", "rclcpp_components::NodeFactoryTemplate<MappingNode>"},
-                {"libbasic_motion_controller_component.so", "rclcpp_components::NodeFactoryTemplate<BasicMotionController>"},
+                {"libmapping_node.so", "rclcpp_components::NodeFactoryTemplate<MappingNode>"},
+                // {"libbasic_motion_controller_component.so", "rclcpp_components::NodeFactoryTemplate<BasicMotionController>"},
+                {"libcontroller_framework_lib.so", "rclcpp_components::NodeFactoryTemplate<motion_controller>"},
+                
                 {"libcubemars_bridge_component.so", "rclcpp_components::NodeFactoryTemplate<MotionToCanNode>"},
             },
             .cpu_ids = std::vector<int>{6}
