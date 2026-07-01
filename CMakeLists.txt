@@ -10,9 +10,16 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(class_loader REQUIRED)
+find_package(diagnostic_msgs REQUIRED)
 
-add_executable(sloth_core_container src/sloth_core_container.cpp)
-ament_target_dependencies(sloth_core_container rclcpp rclcpp_components class_loader)
+add_executable(sloth_core_container
+  src/sloth_core_container.cpp
+  src/container_config.cpp
+  src/cpu_affinity.cpp
+  src/node_loader.cpp
+  src/thread_cpu_monitor.cpp
+)
+ament_target_dependencies(sloth_core_container rclcpp rclcpp_components class_loader diagnostic_msgs)
 target_include_directories(sloth_core_container PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include/${PROJECT_NAME}>

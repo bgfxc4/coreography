@@ -10,6 +10,7 @@
   <depend>ament_cmake</depend>
   <depend>rclcpp</depend>
   <depend>cant</depend>
+  <depend>diagnostic_msgs</depend>
 
   <export>
     <build_type>ament_cmake</build_type>
