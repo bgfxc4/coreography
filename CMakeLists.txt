@@ -11,6 +11,7 @@ find_package(rclcpp REQUIRED)
 find_package(rclcpp_components REQUIRED)
 find_package(class_loader REQUIRED)
 find_package(diagnostic_msgs REQUIRED)
+find_package(backward_ros REQUIRED)
 
 add_executable(sloth_core_container
   src/sloth_core_container.cpp
