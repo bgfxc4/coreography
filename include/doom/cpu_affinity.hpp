@@ -4,10 +4,20 @@
 #include <thread>
 #include <vector>
 
+#include <sys/types.h>
+
 std::vector<int> to_int_vector(const std::vector<int64_t>& values);
 
 void pin_thread(std::thread& t, const std::vector<int>& cpu_ids);
 void pin_thread(std::thread& t, int cpu_id);
+
+// Pins a thread of this process by its tid (as listed in /proc/self/task). Returns false if
+// that failed, e.g. because the thread has exited in the meantime.
+bool pin_thread_id(pid_t tid, const std::vector<int>& cpu_ids);
+
+// Pins every thread of this process whose name (as in /proc/self/task/<tid>/comm) starts with
+// name_prefix.
+void pin_threads_by_name(const std::string& name_prefix, const std::vector<int>& cpu_ids);
 
 // Pins every thread that currently exists in this process (walks /proc/self/task)
 // Threads started afterwards inherit the mask of whichever thread creates them.

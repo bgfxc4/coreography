@@ -20,7 +20,13 @@ int main(int argc, char ** argv) {
             .allow_undeclared_parameters(true)
             .automatically_declare_parameters_from_overrides(true));
 
-    const ContainerConfig config = parse_config(config_node);
+    ContainerConfig config;
+    try {
+        config = parse_config(config_node);
+    } catch (const std::exception& e) {
+        rclcpp::shutdown();
+        return 1;
+    }
 
     if (config.process_cpu_ids.has_value()) {
         pin_process(to_int_vector(config.process_cpu_ids.value()));
@@ -56,6 +62,12 @@ int main(int argc, char ** argv) {
     // Only needed to read the configuration, never added to an executor. Kept alive until here
     // on purpose to keep the middleware's participant alive
     config_node.reset();
+
+    // The middleware's threads were started with the first node and moved to process_cpu_ids
+    // above, move the ones configured in dds_cpu_ids on from there.
+    for (const auto& dds_thread : config.dds_threads) {
+        pin_threads_by_name(dds_thread.name_prefix, to_int_vector(dds_thread.cpu_ids));
+    }
 
     std::vector<std::thread> executor_threads;
 

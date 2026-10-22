@@ -3,6 +3,7 @@
 #include <cerrno>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 
 #include <pthread.h>
 #include <sched.h>
@@ -38,15 +39,32 @@ void pin_thread(std::thread& t, int cpu_id) {
     pin_thread(t, std::vector<int>{cpu_id});
 }
 
-void pin_process(std::vector<int> cpu_ids) {
+bool pin_thread_id(pid_t tid, const std::vector<int>& cpu_ids) {
     const cpu_set_t cpuset = to_cpu_set(cpu_ids);
 
-    // Pin all threads of the current process (get pid of the current process using getpid())
-    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task")) {
-        const pid_t tid = std::stoi(task.path().filename().string());
+    if (sched_setaffinity(tid, sizeof(cpu_set_t), &cpuset) != 0) {
         // a thread exiting between listing and pinning it is harmless, hence ESRCH is ignored
-        if (sched_setaffinity(tid, sizeof(cpu_set_t), &cpuset) != 0 && errno != ESRCH) {
+        if (errno != ESRCH) {
             RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity for tid %d: %s", tid, std::strerror(errno));
+        }
+        return false;
+    }
+    return true;
+}
+
+void pin_process(std::vector<int> cpu_ids) {
+    // Pin all threads of the current process
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task")) {
+        pin_thread_id(std::stoi(task.path().filename().string()), cpu_ids);
+    }
+}
+
+void pin_threads_by_name(const std::string& name_prefix, const std::vector<int>& cpu_ids) {
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task")) {
+        std::string name;
+        std::getline(std::ifstream(task.path() / "comm"), name);
+        if (name.rfind(name_prefix, 0) == 0) {
+            pin_thread_id(std::stoi(task.path().filename().string()), cpu_ids);
         }
     }
 }

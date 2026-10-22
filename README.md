@@ -37,6 +37,9 @@ sloth_core_container:
             plugin: "rclcpp_components::NodeFactoryTemplate<CantNode>"
             name: "cant"
             namespace: "/can"     # optional, has to start with a /
+
+    dds_cpu_ids:                  # optional, see below
+      shm: [3]
 ```
 
 - `library` and the class inside `plugin` are listed in
@@ -86,6 +89,21 @@ cat /proc/irq/default_smp_affinity     # 3, i.e. cores 0-1
 
 Anything that isn't pinned now runs on cores 0-1, so pin heavy processes that run next to
 doom (graphslam, `ros2 bag record`, ...) with `taskset -c <cores>`.
+
+## DDS threads
+
+The middleware's (Fast DDS) threads run on `process_cpu_ids`. If they get too busy, move them
+by kind with `dds_cpu_ids`, every entry is optional:
+
+| entry | threads | what they do |
+| --- | --- | --- |
+| `shm` | `dds.shm.*` | receive data from other processes over shared memory |
+| `udp` | `dds.udp.*` | receive over UDP, including discovery |
+| `events` | `dds.ev.*` | heartbeats, acks and other timed events |
+| `async` | `dds.asyn.*` | asynchronous sending |
+
+doom moves them once at startup. To try something out while it's running, move a single
+thread by hand: `taskset -p -c <cpu> <tid>`.
 
 ## Checking it
 

@@ -64,6 +64,25 @@ ContainerConfig parse_config(const rclcpp::Node::SharedPtr& node) {
         }
     }
 
+    // Fast DDS names its threads dds.<kind>.<port or index>
+    const std::map<std::string, std::string> dds_thread_prefixes = {
+        {"shm", "dds.shm."},
+        {"udp", "dds.udp."},
+        {"events", "dds.ev."},
+        {"async", "dds.asyn."},
+    };
+    std::map<std::string, rclcpp::Parameter> dds_param;
+    node->get_parameters("dds_cpu_ids", dds_param);
+    for (const auto& [kind, param] : dds_param) {
+        const auto prefix = dds_thread_prefixes.find(kind);
+        if (prefix == dds_thread_prefixes.end()) {
+            RCLCPP_ERROR(node->get_logger(), "Unknown dds_cpu_ids entry '%s', expected shm, udp, events or async", kind.c_str());
+            throw std::runtime_error("Unknown dds_cpu_ids entry");
+        }
+        const auto values = param.as_integer_array();
+        config.dds_threads.push_back({prefix->second, std::vector<int64_t>(values.begin(), values.end())});
+    }
+
     for (auto& [executor_name, executor] : executors) {
         executor.name = executor_name;
         auto it = executor_nodes.find(executor_name);
