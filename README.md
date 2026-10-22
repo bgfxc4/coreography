@@ -1,0 +1,99 @@
+# doom
+
+A small replacement for the rclcpp_components container. It can load component nodes into
+one process like the usual container does, but has control over which nodes share an 
+executor and can pin certain executors / nodes to specific cpu cores
+
+The executable is `sloth_core_container`. It's normally started by the `startup` package,
+whose launch files list the nodes in Python, similar to `LoadComposableNodes`:
+
+```python
+LoadDoomExecutors([
+    Executor('planning', cpu_ids=[9], nodes=[
+        DoomNode(package='urinay', plugin='UrinayNode', name='urinay'),
+    ]),
+])
+```
+
+`startup/doom.py` turns that into the config below. See the `startup` README.
+
+## Config
+
+If you start doom yourself, everything is read from ROS parameters of the node
+`sloth_core_container`:
+
+```yaml
+sloth_core_container:
+  ros__parameters:
+    process_cpu_ids: [2]          # everything that isn't an executor (DDS threads, ...)
+
+    executors:
+      can:                        # also the thread name, so it shows up in top -H
+        cpu_ids: [3]
+        executor_type: "singlethreaded"   # default, or "multithreaded"
+        nodes:
+          cant:
+            library: "libcant.so"
+            plugin: "rclcpp_components::NodeFactoryTemplate<CantNode>"
+            name: "cant"
+            namespace: "/can"     # optional, has to start with a /
+```
+
+- `library` and the class inside `plugin` are listed in
+  `install/<package>/share/ament_index/resource_index/rclcpp_components/<package>`.
+- `plugin` needs the `rclcpp_components::NodeFactoryTemplate<...>` around the class name.
+- Always set `name`. doom's nodes see the process' global ROS arguments, so start doom
+  without `name=`/`namespace=` in the launch file, otherwise every node gets renamed.
+- You can pass several params files, they get merged.
+- There are no per-node parameters in here. Put them into a params file under the node's
+  name like for any other node.
+
+If a library or plugin can't be loaded, or a node's constructor throws, doom logs why and
+exits, so you don't drive with half the stack missing.
+
+## Where threads end up
+
+- executor threads run on their executor's `cpu_ids`
+- threads a node starts in its constructor (cant's CAN threads, novatel, foxglove, ...) inherit
+  their executor's `cpu_ids` too
+- everything else, e.g. the DDS threads, runs on `process_cpu_ids`
+
+With `isolcpus`, give every executor exactly one core. The scheduler doesn't move threads
+between isolated cores, so an executor on `[7, 8]` just ends up sitting on one of them.
+
+## Keeping the cores free
+
+doom only decides where its own threads go. To keep everything else (other processes, the
+kernel, interrupts) off the cores, isolate them with kernel parameters. Append this to the kernel command line:
+
+```
+isolcpus=domain,managed_irq,2-13 irqaffinity=0-1
+```
+
+The Jetson boots via extlinux, not GRUB. Add it to the end of the `APPEND` line of
+`LABEL primary` in `/boot/extlinux/extlinux.conf`. Copy the original entry to a second label
+first, so you can still pick it in the boot menu if something goes wrong.
+
+`nohz_full` and `rcu_nocbs` are usually part of this, but our kernel is built without
+`CONFIG_NO_HZ_FULL` and `CONFIG_RCU_NOCB_CPU`, so it ignores them.
+
+After a reboot:
+
+```bash
+cat /sys/devices/system/cpu/isolated   # 2-13
+cat /proc/irq/default_smp_affinity     # 3, i.e. cores 0-1
+```
+
+Anything that isn't pinned now runs on cores 0-1, so pin heavy processes that run next to
+doom (graphslam, `ros2 bag record`, ...) with `taskset -c <cores>`.
+
+## Checking it
+
+doom publishes one entry per thread on `/diagnostics/sloth_core_container` (current core,
+allowed cores, cpu usage). Or from a shell:
+
+```bash
+pid=$(pgrep -x sloth_core_cont)
+for t in /proc/$pid/task/*; do echo "$(cat $t/comm) $(grep Cpus_allowed_list $t/status)"; done
+top -H -p $pid
+```

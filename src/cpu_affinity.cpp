@@ -1,18 +1,32 @@
 #include "doom/cpu_affinity.hpp"
 
+#include <cerrno>
+#include <cstring>
+#include <filesystem>
+
 #include <pthread.h>
+#include <sched.h>
 #include <rclcpp/rclcpp.hpp>
+
+namespace {
+
+cpu_set_t to_cpu_set(const std::vector<int>& cpu_ids) {
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);
+    for (int cpu_id : cpu_ids) {
+        CPU_SET(cpu_id, &cpuset);
+    }
+    return cpuset;
+}
+
+} // namespace
 
 std::vector<int> to_int_vector(const std::vector<int64_t>& values) {
     return std::vector<int>(values.begin(), values.end());
 }
 
 void pin_thread(std::thread& t, const std::vector<int>& cpu_ids) {
-    cpu_set_t cpuset;
-    CPU_ZERO(&cpuset);
-    for (int cpu_id : cpu_ids) {
-        CPU_SET(cpu_id, &cpuset);
-    }
+    const cpu_set_t cpuset = to_cpu_set(cpu_ids);
 
     int rc = pthread_setaffinity_np(t.native_handle(), sizeof(cpu_set_t), &cpuset);
     if (rc != 0) {
@@ -25,20 +39,44 @@ void pin_thread(std::thread& t, int cpu_id) {
 }
 
 void pin_process(std::vector<int> cpu_ids) {
-    cpu_set_t cpuset;
-    CPU_ZERO(&cpuset);
-    for (int cpu_id : cpu_ids) {
-        CPU_SET(cpu_id, &cpuset);
-    }
+    const cpu_set_t cpuset = to_cpu_set(cpu_ids);
 
-    int rc = sched_setaffinity(0, sizeof(cpu_set_t), &cpuset);
-    if (rc != 0) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity: %d", rc);
+    // Pin all threads of the current process (get pid of the current process using getpid())
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task")) {
+        const pid_t tid = std::stoi(task.path().filename().string());
+        // a thread exiting between listing and pinning it is harmless, hence ESRCH is ignored
+        if (sched_setaffinity(tid, sizeof(cpu_set_t), &cpuset) != 0 && errno != ESRCH) {
+            RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity for tid %d: %s", tid, std::strerror(errno));
+        }
     }
 }
 
 void pin_process(int cpu_id) {
     pin_process(std::vector<int>{cpu_id});
+}
+
+void pin_current_thread(const std::vector<int>& cpu_ids) {
+    const cpu_set_t cpuset = to_cpu_set(cpu_ids);
+
+    if (sched_setaffinity(0, sizeof(cpu_set_t), &cpuset) != 0) {
+        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity: %s", std::strerror(errno));
+    }
+}
+
+std::vector<int> current_thread_cpus() {
+    cpu_set_t cpuset;
+    CPU_ZERO(&cpuset);
+    std::vector<int> cpu_ids;
+    if (sched_getaffinity(0, sizeof(cpu_set_t), &cpuset) != 0) {
+        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_getaffinity: %s", std::strerror(errno));
+        return cpu_ids;
+    }
+    for (int cpu_id = 0; cpu_id < CPU_SETSIZE; ++cpu_id) {
+        if (CPU_ISSET(cpu_id, &cpuset)) {
+            cpu_ids.push_back(cpu_id);
+        }
+    }
+    return cpu_ids;
 }
 
 void set_thread_name(std::thread& t, const std::string& name) {

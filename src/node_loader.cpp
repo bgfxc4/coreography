@@ -1,5 +1,6 @@
 #include "doom/node_loader.hpp"
 
+#include <map>
 #include <memory>
 
 #include <rclcpp/rclcpp.hpp>
@@ -10,12 +11,18 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
     const std::string& class_name,
     const std::optional<std::string>& node_name,
     const std::optional<std::string>& node_namespace) {
-    std::unique_ptr<class_loader::ClassLoader> loader;
-    try {
-        loader = std::make_unique<class_loader::ClassLoader>(library_name);
-    } catch (const std::exception& e) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Failed to load library '%s': %s", library_name.c_str(), e.what());
-        throw;
+
+    // map is deliberately leaked, so it is not destroyed. One loader per lib
+    static auto* loaders = new std::map<std::string, std::unique_ptr<class_loader::ClassLoader>>();
+    auto& loader = (*loaders)[library_name];
+    if (!loader) {
+        try {
+            loader = std::make_unique<class_loader::ClassLoader>(library_name);
+        } catch (const std::exception& e) {
+            loaders->erase(library_name);
+            RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Failed to load library '%s': %s", library_name.c_str(), e.what());
+            throw;
+        }
     }
 
     std::shared_ptr<rclcpp_components::NodeFactory> factory;

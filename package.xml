@@ -9,7 +9,8 @@
 
   <depend>ament_cmake</depend>
   <depend>rclcpp</depend>
-  <depend>cant</depend>
+  <depend>rclcpp_components</depend>
+  <depend>class_loader</depend>
   <depend>diagnostic_msgs</depend>
   <depend>backward_ros</depend>
 

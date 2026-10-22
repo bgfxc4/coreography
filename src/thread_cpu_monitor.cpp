@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <fstream>
+#include <cstring>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -69,13 +70,23 @@ diagnostic_msgs::msg::DiagnosticArray ThreadCpuMonitor::sample(pid_t pid) {
         }
         previous_[tid] = Sample{ticks, now};
 
+        // the affinity mask, i.e. where the thread may run, as opposed to where it last ran
+        std::string cpus_allowed = "?";
+        std::ifstream status_file(task_dir + "/" + tid_str + "/status");
+        for (std::string status_line; std::getline(status_file, status_line);) {
+            if (status_line.rfind("Cpus_allowed_list:", 0) == 0) {
+                std::istringstream(status_line.substr(std::strlen("Cpus_allowed_list:"))) >> cpus_allowed;
+                break;
+            }
+        }
+
         diagnostic_msgs::msg::DiagnosticStatus status;
         status.name = comm + " (tid " + tid_str + ")";
         status.hardware_id = std::to_string(pid);
         status.level = diagnostic_msgs::msg::DiagnosticStatus::OK;
 
         std::ostringstream message;
-        message << "running on cpu core " << processor << ", " << std::fixed << std::setprecision(1) << cpu_percent << "% cpu usage";
+        message << "running on cpu core " << processor << " (allowed: " << cpus_allowed << "), " << std::fixed << std::setprecision(1) << cpu_percent << "% cpu usage";
         status.message = message.str();
 
         std::ostringstream percent_str;
@@ -84,8 +95,9 @@ diagnostic_msgs::msg::DiagnosticArray ThreadCpuMonitor::sample(pid_t pid) {
         diagnostic_msgs::msg::KeyValue pid_kv; pid_kv.key = "pid"; pid_kv.value = std::to_string(pid);
         diagnostic_msgs::msg::KeyValue tid_kv; tid_kv.key = "tid"; tid_kv.value = tid_str;
         diagnostic_msgs::msg::KeyValue core_kv; core_kv.key = "cpu_core"; core_kv.value = std::to_string(processor);
+        diagnostic_msgs::msg::KeyValue allowed_kv; allowed_kv.key = "cpus_allowed"; allowed_kv.value = cpus_allowed;
         diagnostic_msgs::msg::KeyValue percent_kv; percent_kv.key = "cpu_usage_percent"; percent_kv.value = percent_str.str();
-        status.values = {pid_kv, tid_kv, core_kv, percent_kv};
+        status.values = {pid_kv, tid_kv, core_kv, allowed_kv, percent_kv};
 
         array.status.push_back(std::move(status));
     }

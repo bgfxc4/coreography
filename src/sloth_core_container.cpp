@@ -21,11 +21,11 @@ int main(int argc, char ** argv) {
             .automatically_declare_parameters_from_overrides(true));
 
     const ContainerConfig config = parse_config(config_node);
-    config_node.reset(); // only needed to read the configuration, never added to an executor
 
     if (config.process_cpu_ids.has_value()) {
         pin_process(to_int_vector(config.process_cpu_ids.value()));
     }
+    const std::vector<int> process_cpus = current_thread_cpus();
 
     // Load every node instance up front, grouped per executor, so a missing library or
     // plugin class aborts the whole container before any executor/node is started.
@@ -33,17 +33,29 @@ int main(int argc, char ** argv) {
     executor_node_instances.reserve(config.executors.size());
     try {
         for (const auto& executor_config : config.executors) {
+            if (executor_config.cpu_ids.has_value()) {
+                // While nodes are being constructed, this thread runs on that executor's cpus,
+                // so threads a node starts in its constructor inherit them instead of
+                // ending up on process_cpu_ids.
+                pin_current_thread(to_int_vector(executor_config.cpu_ids.value()));
+            }
             std::vector<rclcpp_components::NodeInstanceWrapper> instances;
             instances.reserve(executor_config.nodes.size());
             for (const auto& node_cfg : executor_config.nodes) {
                 instances.push_back(create_node_instance(node_cfg.library_name, node_cfg.class_name, node_cfg.node_name, node_cfg.node_namespace));
             }
             executor_node_instances.push_back(std::move(instances));
+            pin_current_thread(process_cpus);
         }
-    } catch (const std::exception&) {
+    } catch (const std::exception& e) {
+        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Failed to load nodes, shutting down: %s", e.what());
         rclcpp::shutdown();
         return 1;
     }
+
+    // Only needed to read the configuration, never added to an executor. Kept alive until here
+    // on purpose to keep the middleware's participant alive
+    config_node.reset();
 
     std::vector<std::thread> executor_threads;
 
