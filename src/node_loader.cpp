@@ -48,5 +48,11 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
         options.arguments(remap_args);
     }
 
-    return factory->create_node_instance(options);
+    try {
+        return factory->create_node_instance(options);
+    } catch (const std::exception& e) {
+        RCLCPP_FATAL(rclcpp::get_logger("sloth_core_container"), "Node %s (%s) threw in its constructor: %s",
+                     node_name.value_or("<default name>").c_str(), class_name.c_str(), e.what());
+        throw;
+    }
 }

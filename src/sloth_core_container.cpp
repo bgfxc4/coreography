@@ -1,7 +1,9 @@
 #include <rclcpp/rclcpp.hpp>
 #include <thread>
 #include <unistd.h>
+#include <cstdlib>
 #include <memory>
+#include <string>
 
 #include <rclcpp_components/component_manager.hpp>
 #include <diagnostic_msgs/msg/diagnostic_array.hpp>
@@ -12,6 +14,12 @@
 #include "doom/thread_cpu_monitor.hpp"
 
 int main(int argc, char ** argv) {
+    // On a crash backward_ros (pulled in by some of the nodes) resolves the stack trace with
+    // libdw, which tries to download missing debug info from these servers first. Ubuntu sets
+    // them in every login shell, and without network that never returns, the crashed process
+    // just hangs instead of printing its stack trace and exiting.
+    unsetenv("DEBUGINFOD_URLS");
+
     rclcpp::init(argc, argv);
 
     auto config_node = std::make_shared<rclcpp::Node>(
@@ -107,7 +115,20 @@ int main(int argc, char ** argv) {
             RCLCPP_INFO(rclcpp::get_logger("sloth_core_container"), "Added node %s from library %s to executor", node_cfg.class_name.c_str(), node_cfg.library_name.c_str());
         }
 
-        std::thread& t = executor_threads.emplace_back([executor]() { sleep(1); executor->spin(); });
+        // An exception from a callback ends spin() and with it the process, say where it came from
+        std::string node_names;
+        for (const auto& node_cfg : executor_config.nodes) {
+            node_names += (node_names.empty() ? "" : ", ") + node_cfg.node_name.value_or(node_cfg.class_name);
+        }
+        std::thread& t = executor_threads.emplace_back([executor, name = executor_config.name, node_names]() {
+            sleep(1);
+            try {
+                executor->spin();
+            } catch (const std::exception& e) {
+                RCLCPP_FATAL(rclcpp::get_logger("sloth_core_container"), "Executor %s (nodes: %s) crashed: %s", name.c_str(), node_names.c_str(), e.what());
+                throw;
+            }
+        });
         set_thread_name(t, executor_config.name);
 
         if (executor_config.cpu_ids.has_value()) {

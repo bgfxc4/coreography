@@ -105,6 +105,23 @@ by kind with `dds_cpu_ids`, every entry is optional:
 doom moves them once at startup. To try something out while it's running, move a single
 thread by hand: `taskset -p -c <cpu> <tid>`.
 
+## When a node crashes
+
+All nodes share one process, so one crashing node still takes all of them down. To find the
+one that did:
+
+- an exception in a callback is logged with its executor and that executor's nodes:
+  `Executor vehicle (nodes: state_guessr, sloth_driver, ...) crashed: <message>`.
+  Put a node you suspect into an executor of its own to know for sure.
+- an exception in a constructor is logged with the node:
+  `Node cant (...) threw in its constructor: <message>`
+- a segfault or abort has no message, the backward_ros stack trace printed after it shows the
+  library and function (`#0` is where it crashed).
+
+doom unsets `DEBUGINFOD_URLS` for itself. Ubuntu sets it in every login shell, and with it
+backward_ros tries to download debug symbols when printing the stack trace, which hangs
+forever without network.
+
 ## Checking it
 
 doom publishes one entry per thread on `/diagnostics/sloth_core_container` (current core,
