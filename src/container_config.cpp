@@ -12,6 +12,10 @@ ContainerConfig parse_config(const rclcpp::Node::SharedPtr& node) {
         config.process_cpu_ids = std::vector<int64_t>(values.begin(), values.end());
     }
 
+    if (node->has_parameter("use_intra_process_comms")) {
+        config.use_intra_process_comms = node->get_parameter("use_intra_process_comms").as_bool();
+    }
+
     std::map<std::string, rclcpp::Parameter> executors_param;
     node->get_parameters("executors", executors_param);
 
@@ -38,9 +42,17 @@ ContainerConfig parse_config(const rclcpp::Node::SharedPtr& node) {
             const auto values = param.as_integer_array();
             executor.cpu_ids = std::vector<int64_t>(values.begin(), values.end());
         } else if (tok.size() == 2 && tok[1] == "executor_type") {
-            executor.executor_type = (param.as_string() == "multithreaded")
-                ? ExecutorType::Multithreaded
-                : ExecutorType::Singlethreaded;
+            const std::string type = param.as_string();
+            if (type == "singlethreaded") {
+                executor.executor_type = ExecutorType::Singlethreaded;
+            } else if (type == "multithreaded") {
+                executor.executor_type = ExecutorType::Multithreaded;
+            } else if (type == "events") {
+                executor.executor_type = ExecutorType::Events;
+            } else {
+                RCLCPP_ERROR(node->get_logger(), "Unknown executor_type '%s' for executor '%s', expected singlethreaded, multithreaded or events", type.c_str(), executor_name.c_str());
+                throw std::runtime_error("Unknown executor_type");
+            }
         } else if (tok.size() == 4 && tok[1] == "nodes") {
             const std::string& node_key = tok[2];
             const std::string& prop = tok[3];

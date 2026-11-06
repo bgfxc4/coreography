@@ -26,11 +26,12 @@ If you start doom yourself, everything is read from ROS parameters of the node
 sloth_core_container:
   ros__parameters:
     process_cpu_ids: [2]          # everything that isn't an executor (DDS threads, ...)
+    use_intra_process_comms: false   # default true, see "Executors and intra-process"
 
     executors:
       can:                        # also the thread name, so it shows up in top -H
         cpu_ids: [3]
-        executor_type: "singlethreaded"   # default, or "multithreaded"
+        executor_type: "events"   # "singlethreaded" (default), "multithreaded" or "events"
         nodes:
           cant:
             library: "libcant.so"
@@ -53,6 +54,25 @@ sloth_core_container:
 
 If a library or plugin can't be loaded, or a node's constructor throws, doom logs why and
 exits, so you don't drive with half the stack missing.
+
+## Executors and intra-process
+
+`executor_type: "events"` is rclcpp's `EventsExecutor` (experimental in Jazzy). The middleware
+pushes an event per message/timer instead of the executor rebuilding and polling a wait set every
+time, so it costs a fraction of the CPU of the `SingleThreadedExecutor` and has far less timer jitter.
+It starts one extra thread for its timers in `spin()`, which inherits the executor's `cpu_ids`.
+
+`use_intra_process_comms` applies to all nodes in doom. With it on, every publish to a topic that
+also has a subscriber outside doom (the recorder subscribes generically, foxglove, ...) goes both
+intra-process and over DDS, which costs more than it saves. Turn it off with the events executor.
+
+Benchmark on the car (2026-11-03, Fast DDS, the ev_doom layout with synthetic nodes at the rates of
+a real ev bag, ~11k msg/s inside doom, recorder in doom; 3 runs of 45 s each):
+
+| | doom CPU cores | latency p50/p99 | struggle 1 kHz timer jitter p99 | lost in the chain |
+| --- | --- | --- | --- | --- |
+| singlethreaded + IPC on | 2.11-2.28 | 96-110/650-720 µs | 170-180 µs | 3-6 |
+| events + IPC off | 0.74-0.77 | 20-24/69-226 µs | 1-5 µs | 0, once 9 (one 2 ms stall) |
 
 ## Where threads end up
 

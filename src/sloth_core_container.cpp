@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+#include <rclcpp/experimental/executors/events_executor/events_executor.hpp>
 #include <rclcpp_components/component_manager.hpp>
 #include <diagnostic_msgs/msg/diagnostic_array.hpp>
 
@@ -56,7 +57,7 @@ int main(int argc, char ** argv) {
             std::vector<rclcpp_components::NodeInstanceWrapper> instances;
             instances.reserve(executor_config.nodes.size());
             for (const auto& node_cfg : executor_config.nodes) {
-                instances.push_back(create_node_instance(node_cfg.library_name, node_cfg.class_name, node_cfg.node_name, node_cfg.node_namespace));
+                instances.push_back(create_node_instance(node_cfg.library_name, node_cfg.class_name, node_cfg.node_name, node_cfg.node_namespace, config.use_intra_process_comms));
             }
             executor_node_instances.push_back(std::move(instances));
             pin_current_thread(process_cpus);
@@ -105,6 +106,9 @@ int main(int argc, char ** argv) {
         rclcpp::Executor* executor;
         if (executor_config.executor_type == ExecutorType::Multithreaded) {
             executor = new rclcpp::executors::MultiThreadedExecutor(rclcpp::ExecutorOptions());
+        } else if (executor_config.executor_type == ExecutorType::Events) {
+            // Its timer thread is started in spin(), so it inherits this executor's cpu_ids
+            executor = new rclcpp::experimental::executors::EventsExecutor();
         } else {
             executor = new rclcpp::executors::SingleThreadedExecutor(rclcpp::ExecutorOptions());
         }

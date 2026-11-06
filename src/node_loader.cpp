@@ -10,7 +10,8 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
     const std::string& library_name,
     const std::string& class_name,
     const std::optional<std::string>& node_name,
-    const std::optional<std::string>& node_namespace) {
+    const std::optional<std::string>& node_namespace,
+    bool use_intra_process_comms) {
 
     // map is deliberately leaked, so it is not destroyed. One loader per lib
     static auto* loaders = new std::map<std::string, std::unique_ptr<class_loader::ClassLoader>>();
@@ -34,7 +35,7 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
     }
 
     rclcpp::NodeOptions options;
-    options.use_intra_process_comms(true);
+    options.use_intra_process_comms(use_intra_process_comms);
 
     // remap the node name/namespace the same way rclcpp_components::ComponentManager does
     std::vector<std::string> remap_args;

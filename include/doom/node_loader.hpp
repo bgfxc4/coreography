@@ -11,4 +11,5 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
     const std::string& library_name,
     const std::string& class_name,
     const std::optional<std::string>& node_name,
-    const std::optional<std::string>& node_namespace);
+    const std::optional<std::string>& node_namespace,
+    bool use_intra_process_comms);

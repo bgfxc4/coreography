@@ -8,6 +8,7 @@
 enum class ExecutorType {
     Singlethreaded,
     Multithreaded,
+    Events,
 };
 
 struct NodeConfig {
@@ -33,6 +34,7 @@ struct DdsThreadConfig {
 
 struct ContainerConfig {
     std::optional<std::vector<int64_t>> process_cpu_ids;
+    bool use_intra_process_comms = true;
     std::vector<ExecutorConfig> executors;
     std::vector<DdsThreadConfig> dds_threads;
 };
@@ -40,8 +42,9 @@ struct ContainerConfig {
 // Parse a flat map of parameter key -> rclcpp::Parameter into a ContainerConfig.
 // Expected keys (relative to node "sloth_core_container", see README.md):
 //  - process_cpu_ids <optional, int array>
+//  - use_intra_process_comms <optional, bool, default true>
 //  - executors.<executor>.cpu_ids <optional, int array>
-//  - executors.<executor>.executor_type <optional, string: "singlethreaded" | "multithreaded">
+//  - executors.<executor>.executor_type <optional, string: "singlethreaded" | "multithreaded" | "events">
 //  - executors.<executor>.nodes.<node>.library
 //  - executors.<executor>.nodes.<node>.plugin
 //  - executors.<executor>.nodes.<node>.name <optional, ROS node name>
