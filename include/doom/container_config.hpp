@@ -16,6 +16,7 @@ struct NodeConfig {
     std::string class_name;
     std::optional<std::string> node_name;
     std::optional<std::string> node_namespace;
+    std::optional<bool> use_intra_process_comms;
 };
 
 struct ExecutorConfig {
@@ -34,7 +35,7 @@ struct DdsThreadConfig {
 
 struct ContainerConfig {
     std::optional<std::vector<int64_t>> process_cpu_ids;
-    bool use_intra_process_comms = true;
+    bool use_intra_process_comms = false;
     std::vector<ExecutorConfig> executors;
     std::vector<DdsThreadConfig> dds_threads;
 };
@@ -42,13 +43,14 @@ struct ContainerConfig {
 // Parse a flat map of parameter key -> rclcpp::Parameter into a ContainerConfig.
 // Expected keys (relative to node "sloth_core_container", see README.md):
 //  - process_cpu_ids <optional, int array>
-//  - use_intra_process_comms <optional, bool, default true>
+//  - use_intra_process_comms <optional, bool, default false, default for every node>
 //  - executors.<executor>.cpu_ids <optional, int array>
 //  - executors.<executor>.executor_type <optional, string: "singlethreaded" | "multithreaded" | "events">
 //  - executors.<executor>.nodes.<node>.library
 //  - executors.<executor>.nodes.<node>.plugin
 //  - executors.<executor>.nodes.<node>.name <optional, ROS node name>
 //  - executors.<executor>.nodes.<node>.namespace <optional, ROS node namespace>
+//  - executors.<executor>.nodes.<node>.use_intra_process_comms <optional, bool, overrides the container's>
 //  - dds_cpu_ids.shm <optional, int array, dds.shm.* threads: receiving over shared memory>
 //  - dds_cpu_ids.udp <optional, int array, dds.udp.* threads: receiving over UDP, incl. discovery>
 //  - dds_cpu_ids.events <optional, int array, dds.ev.* threads: heartbeats, acks, timed events>

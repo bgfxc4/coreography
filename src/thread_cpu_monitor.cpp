@@ -12,6 +12,38 @@
 #include <diagnostic_msgs/msg/diagnostic_status.hpp>
 #include <diagnostic_msgs/msg/key_value.hpp>
 
+namespace {
+
+diagnostic_msgs::msg::KeyValue key_value(const std::string& key, const std::string& value) {
+    diagnostic_msgs::msg::KeyValue kv;
+    kv.key = key;
+    kv.value = value;
+    return kv;
+}
+
+} // namespace
+
+void ThreadOwners::set(pid_t tid, ThreadOwner owner) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    owners_[tid] = std::move(owner);
+}
+
+std::optional<ThreadOwner> ThreadOwners::get(pid_t tid) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto it = owners_.find(tid);
+    if (it == owners_.end()) {
+        return std::nullopt;
+    }
+    return it->second;
+}
+
+ThreadCpuMonitor::ThreadCpuMonitor(std::vector<ExecutorInfo> executors, std::shared_ptr<const ThreadOwners> owners)
+    : executors_(std::move(executors)), owners_(std::move(owners)) {
+    for (const auto& executor : executors_) {
+        executor_by_thread_name_.emplace(executor.name.substr(0, 15), executor.name);
+    }
+}
+
 diagnostic_msgs::msg::DiagnosticArray ThreadCpuMonitor::sample(pid_t pid) {
     diagnostic_msgs::msg::DiagnosticArray array;
     const long clk_tck = sysconf(_SC_CLK_TCK);
@@ -22,6 +54,9 @@ diagnostic_msgs::msg::DiagnosticArray ThreadCpuMonitor::sample(pid_t pid) {
     if (dir == nullptr) {
         return array;
     }
+
+    // per executor: its own threads plus the threads its nodes started
+    std::unordered_map<std::string, double> executor_cpu;
 
     struct dirent* entry;
     while ((entry = readdir(dir)) != nullptr) {
@@ -92,16 +127,50 @@ diagnostic_msgs::msg::DiagnosticArray ThreadCpuMonitor::sample(pid_t pid) {
         std::ostringstream percent_str;
         percent_str << std::fixed << std::setprecision(1) << cpu_percent;
 
-        diagnostic_msgs::msg::KeyValue pid_kv; pid_kv.key = "pid"; pid_kv.value = std::to_string(pid);
-        diagnostic_msgs::msg::KeyValue tid_kv; tid_kv.key = "tid"; tid_kv.value = tid_str;
-        diagnostic_msgs::msg::KeyValue core_kv; core_kv.key = "cpu_core"; core_kv.value = std::to_string(processor);
-        diagnostic_msgs::msg::KeyValue allowed_kv; allowed_kv.key = "cpus_allowed"; allowed_kv.value = cpus_allowed;
-        diagnostic_msgs::msg::KeyValue percent_kv; percent_kv.key = "cpu_usage_percent"; percent_kv.value = percent_str.str();
-        status.values = {pid_kv, tid_kv, core_kv, allowed_kv, percent_kv};
+        status.values = {
+            key_value("pid", std::to_string(pid)),
+            key_value("tid", tid_str),
+            key_value("cpu_core", std::to_string(processor)),
+            key_value("cpus_allowed", cpus_allowed),
+            key_value("cpu_usage_percent", percent_str.str()),
+        };
+
+        // what this thread's load belongs to, see the header. The dds.* threads are checked first,
+        // Fast DDS may start some of them while a node is being constructed.
+        ThreadOwner thread_owner;
+        if (comm.rfind("dds.", 0) == 0) {
+            // the middleware's
+        } else if (auto known = owners_->get(tid)) {
+            thread_owner = *known;
+        } else if (auto it = executor_by_thread_name_.find(comm); it != executor_by_thread_name_.end()) {
+            thread_owner.executor = it->second;
+        }
+        if (!thread_owner.executor.empty()) {
+            executor_cpu[thread_owner.executor] += cpu_percent;
+            status.values.push_back(key_value("executor", thread_owner.executor));
+        }
+        if (!thread_owner.node.empty()) {
+            status.values.push_back(key_value("node", thread_owner.node));
+        }
 
         array.status.push_back(std::move(status));
     }
     closedir(dir);
+
+    for (const auto& executor : executors_) {
+        diagnostic_msgs::msg::DiagnosticStatus status;
+        status.name = "executor " + executor.name;
+        status.hardware_id = std::to_string(pid);
+        status.level = diagnostic_msgs::msg::DiagnosticStatus::OK;
+        std::ostringstream percent_str;
+        percent_str << std::fixed << std::setprecision(1) << executor_cpu[executor.name];
+        status.message = "cpu " + executor.cpu_ids + ", " + percent_str.str() + "% cpu usage";
+        status.values = {
+            key_value("cpu_ids", executor.cpu_ids),
+            key_value("cpu_usage_percent", percent_str.str()),
+        };
+        array.status.push_back(std::move(status));
+    }
 
     return array;
 }

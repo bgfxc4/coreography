@@ -66,6 +66,8 @@ ContainerConfig parse_config(const rclcpp::Node::SharedPtr& node) {
                 node_cfg.node_name = param.as_string();
             } else if (prop == "namespace") {
                 node_cfg.node_namespace = param.as_string();
+            } else if (prop == "use_intra_process_comms") {
+                node_cfg.use_intra_process_comms = param.as_bool();
             } else {
                 RCLCPP_ERROR(node->get_logger(), "Unknown node property: %s", prop.c_str());
                 throw std::runtime_error("Unknown node property");

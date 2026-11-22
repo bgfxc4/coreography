@@ -26,7 +26,7 @@ If you start doom yourself, everything is read from ROS parameters of the node
 sloth_core_container:
   ros__parameters:
     process_cpu_ids: [2]          # everything that isn't an executor (DDS threads, ...)
-    use_intra_process_comms: false   # default true, see "Executors and intra-process"
+    use_intra_process_comms: false   # optional, default for every node (default false), see "Executors and intra-process"
 
     executors:
       can:                        # also the thread name, so it shows up in top -H
@@ -38,6 +38,15 @@ sloth_core_container:
             plugin: "rclcpp_components::NodeFactoryTemplate<CantNode>"
             name: "cant"
             namespace: "/can"     # optional, has to start with a /
+      lidar:
+        cpu_ids: [4]
+        executor_type: "events"
+        nodes:
+          hesai_ros_driver:
+            library: "libhesai_ros_driver_component.so"
+            plugin: "rclcpp_components::NodeFactoryTemplate<HesaiDriverNode>"
+            name: "hesai_ros_driver"
+            use_intra_process_comms: true   # optional, overrides the one above for this node
 
     dds_cpu_ids:                  # optional, see below
       shm: [3]
@@ -62,9 +71,21 @@ pushes an event per message/timer instead of the executor rebuilding and polling
 time, so it costs a fraction of the CPU of the `SingleThreadedExecutor` and has far less timer jitter.
 It starts one extra thread for its timers in `spin()`, which inherits the executor's `cpu_ids`.
 
-`use_intra_process_comms` applies to all nodes in doom. With it on, every publish to a topic that
-also has a subscriber outside doom (the recorder subscribes generically, foxglove, ...) goes both
-intra-process and over DDS, which costs more than it saves. Turn it off with the events executor.
+The container's `use_intra_process_comms` (default false) is the default for every node, a
+node's own `use_intra_process_comms` overrides it. The startup configs set it on every node and
+leave the container's out, so each node's setting is visible next to it. A message only goes intra-process if the publishing and
+the subscribing node both have it on, otherwise it goes over DDS like between two processes,
+so mixing is fine. Things to know:
+
+- With it on, every publish to a topic that also has a subscriber outside doom, or in a node of
+  doom with it off, goes both intra-process and over DDS. The recorder subscribes generically and
+  never takes part, so every recorded topic has such a subscriber. For the high-rate control
+  topics that costs more than it saves: leave it off there, with the events executor.
+- It pays off for large messages between a few nodes that aren't recorded, e.g. the
+  pointcloud from the lidar driver to perception. Publish them as a `std::unique_ptr`, then a
+  single intra-process subscriber gets the message without a copy.
+- It applies to the whole node: all of its publishers and subscriptions, and nodes it creates
+  itself from its `NodeOptions` (e.g. graphslam's frontend).
 
 Benchmark on the car (2026-11-03, Fast DDS, the ev_doom layout with synthetic nodes at the rates of
 a real ev bag, ~11k msg/s inside doom, recorder in doom; 3 runs of 45 s each):
@@ -145,7 +166,13 @@ forever without network.
 ## Checking it
 
 doom publishes one entry per thread on `/diagnostics/sloth_core_container` (current core,
-allowed cores, cpu usage). Or from a shell:
+allowed cores, cpu usage), plus one entry per executor (`executor <name>`: its cores and cpu
+usage). A thread that belongs to an executor also has `executor`, and `node` if a node started it
+in its constructor (CAN threads, drivers, ...). An executor's cpu usage includes those node
+threads.
+
+The foxglove panel in `foxglove_doom_monitor/` (workspace root) shows this per core. Or from a
+shell:
 
 ```bash
 pid=$(pgrep -x sloth_core_cont)

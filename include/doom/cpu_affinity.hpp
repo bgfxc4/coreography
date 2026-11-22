@@ -30,6 +30,9 @@ void pin_current_thread(const std::vector<int>& cpu_ids);
 // The CPUs the calling thread is currently allowed to run on.
 std::vector<int> current_thread_cpus();
 
+// The tids of all threads that currently exist in this process (walks /proc/self/task)
+std::vector<pid_t> list_thread_ids();
+
 // Sets the OS thread name (as seen e.g. in `ps -eLo tid,comm`). Names longer than 15
 // characters are truncated, since that's the Linux/glibc limit for pthread_setname_np.
 void set_thread_name(std::thread& t, const std::string& name);

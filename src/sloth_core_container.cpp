@@ -1,4 +1,5 @@
 #include <rclcpp/rclcpp.hpp>
+#include <algorithm>
 #include <thread>
 #include <unistd.h>
 #include <cstdlib>
@@ -33,6 +34,8 @@ int main(int argc, char ** argv) {
     try {
         config = parse_config(config_node);
     } catch (const std::exception& e) {
+        // e.g. a parameter of the wrong type (use_intra_process_comms: "true" instead of true)
+        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Invalid config, shutting down: %s", e.what());
         rclcpp::shutdown();
         return 1;
     }
@@ -46,6 +49,8 @@ int main(int argc, char ** argv) {
     // plugin class aborts the whole container before any executor/node is started.
     std::vector<std::vector<rclcpp_components::NodeInstanceWrapper>> executor_node_instances;
     executor_node_instances.reserve(config.executors.size());
+    // Which executor/node each thread belongs to, for the diagnostics
+    auto thread_owners = std::make_shared<ThreadOwners>();
     try {
         for (const auto& executor_config : config.executors) {
             if (executor_config.cpu_ids.has_value()) {
@@ -57,7 +62,15 @@ int main(int argc, char ** argv) {
             std::vector<rclcpp_components::NodeInstanceWrapper> instances;
             instances.reserve(executor_config.nodes.size());
             for (const auto& node_cfg : executor_config.nodes) {
-                instances.push_back(create_node_instance(node_cfg.library_name, node_cfg.class_name, node_cfg.node_name, node_cfg.node_namespace, config.use_intra_process_comms));
+                // threads that show up during the constructor were started by this node
+                const std::vector<pid_t> threads_before = list_thread_ids();
+                instances.push_back(create_node_instance(node_cfg.library_name, node_cfg.class_name, node_cfg.node_name, node_cfg.node_namespace,
+                                                         node_cfg.use_intra_process_comms.value_or(config.use_intra_process_comms)));
+                for (pid_t tid : list_thread_ids()) {
+                    if (std::find(threads_before.begin(), threads_before.end(), tid) == threads_before.end()) {
+                        thread_owners->set(tid, {executor_config.name, node_cfg.node_name.value_or(node_cfg.class_name)});
+                    }
+                }
             }
             executor_node_instances.push_back(std::move(instances));
             pin_current_thread(process_cpus);
@@ -85,7 +98,20 @@ int main(int argc, char ** argv) {
     auto diagnostics_node = std::make_shared<rclcpp::Node>("sloth_core_container_diagnostics");
     auto diagnostics_publisher = diagnostics_node->create_publisher<diagnostic_msgs::msg::DiagnosticArray>(
         "/diagnostics/sloth_core_container", 10);
-    auto cpu_monitor = std::make_shared<ThreadCpuMonitor>();
+    std::vector<ExecutorInfo> executor_infos;
+    for (const auto& executor_config : config.executors) {
+        ExecutorInfo info;
+        info.name = executor_config.name;
+        if (executor_config.cpu_ids.has_value()) {
+            for (int64_t cpu : executor_config.cpu_ids.value()) {
+                info.cpu_ids += (info.cpu_ids.empty() ? "" : ",") + std::to_string(cpu);
+            }
+        } else {
+            info.cpu_ids = "process";
+        }
+        executor_infos.push_back(std::move(info));
+    }
+    auto cpu_monitor = std::make_shared<ThreadCpuMonitor>(std::move(executor_infos), thread_owners);
     const pid_t self_pid = getpid();
     auto diagnostics_timer = diagnostics_node->create_wall_timer(
         std::chrono::seconds(1),
@@ -116,7 +142,9 @@ int main(int argc, char ** argv) {
         for (size_t j = 0; j < instances.size(); ++j) {
             const auto& node_cfg = executor_config.nodes[j];
             executor->add_node(instances[j].get_node_base_interface(), true);
-            RCLCPP_INFO(rclcpp::get_logger("sloth_core_container"), "Added node %s from library %s to executor", node_cfg.class_name.c_str(), node_cfg.library_name.c_str());
+            RCLCPP_INFO(rclcpp::get_logger("sloth_core_container"), "Added node %s from library %s to executor %s (intra-process %s)",
+                        node_cfg.class_name.c_str(), node_cfg.library_name.c_str(), executor_config.name.c_str(),
+                        node_cfg.use_intra_process_comms.value_or(config.use_intra_process_comms) ? "on" : "off");
         }
 
         // An exception from a callback ends spin() and with it the process, say where it came from
@@ -124,7 +152,8 @@ int main(int argc, char ** argv) {
         for (const auto& node_cfg : executor_config.nodes) {
             node_names += (node_names.empty() ? "" : ", ") + node_cfg.node_name.value_or(node_cfg.class_name);
         }
-        std::thread& t = executor_threads.emplace_back([executor, name = executor_config.name, node_names]() {
+        std::thread& t = executor_threads.emplace_back([executor, name = executor_config.name, node_names, thread_owners]() {
+            thread_owners->set(gettid(), {name, ""});
             sleep(1);
             try {
                 executor->spin();

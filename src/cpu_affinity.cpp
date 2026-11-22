@@ -73,6 +73,14 @@ void pin_process(int cpu_id) {
     pin_process(std::vector<int>{cpu_id});
 }
 
+std::vector<pid_t> list_thread_ids() {
+    std::vector<pid_t> tids;
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task")) {
+        tids.push_back(std::stoi(task.path().filename().string()));
+    }
+    return tids;
+}
+
 void pin_current_thread(const std::vector<int>& cpu_ids) {
     const cpu_set_t cpuset = to_cpu_set(cpu_ids);
 
