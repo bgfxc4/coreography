@@ -1,0 +1,50 @@
+# Example coreography config using the demo components from the ROS 2 `composition` package
+# (sudo apt install ros-$ROS_DISTRO-composition). Needs a machine with at least 4 cores.
+#
+# Run it with:
+#   ros2 run coreography coreography --ros-args --params-file $(ros2 pkg prefix coreography)/share/coreography/config/example.yaml
+#
+# Then check where the threads ended up:
+#   top -H -p $(pidof coreography)
+#   ros2 topic echo /diagnostics/coreography
+
+coreography:
+  ros__parameters:
+    # Everything that isn't an executor (main thread, DDS threads, diagnostics) runs on core 0
+    process_cpu_ids: [0]
+
+    executors:
+      # Talker and listener each get their own executor and core. Both have intra-process comms
+      # on, so the "chatter" messages between them don't go through DDS.
+      talker:
+        cpu_ids: [1]
+        executor_type: "events"
+        nodes:
+          talker:
+            library: "libtalker_component.so"
+            plugin: "rclcpp_components::NodeFactoryTemplate<composition::Talker>"
+            name: "talker"
+            use_intra_process_comms: true
+      listener:
+        cpu_ids: [2]
+        executor_type: "events"
+        nodes:
+          listener:
+            library: "liblistener_component.so"
+            plugin: "rclcpp_components::NodeFactoryTemplate<composition::Listener>"
+            name: "listener"
+            use_intra_process_comms: true
+
+      # Two nodes sharing one executor and core: a service server and its client
+      services:
+        cpu_ids: [3]
+        executor_type: "singlethreaded"
+        nodes:
+          server:
+            library: "libserver_component.so"
+            plugin: "rclcpp_components::NodeFactoryTemplate<composition::Server>"
+            name: "server"
+          client:
+            library: "libclient_component.so"
+            plugin: "rclcpp_components::NodeFactoryTemplate<composition::Client>"
+            name: "client"

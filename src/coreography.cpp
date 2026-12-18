@@ -10,10 +10,10 @@
 #include <rclcpp_components/component_manager.hpp>
 #include <diagnostic_msgs/msg/diagnostic_array.hpp>
 
-#include "doom/container_config.hpp"
-#include "doom/cpu_affinity.hpp"
-#include "doom/node_loader.hpp"
-#include "doom/thread_cpu_monitor.hpp"
+#include "coreography/container_config.hpp"
+#include "coreography/cpu_affinity.hpp"
+#include "coreography/node_loader.hpp"
+#include "coreography/thread_cpu_monitor.hpp"
 
 int main(int argc, char ** argv) {
     // On a crash backward_ros (pulled in by some of the nodes) resolves the stack trace with
@@ -25,7 +25,7 @@ int main(int argc, char ** argv) {
     rclcpp::init(argc, argv);
 
     auto config_node = std::make_shared<rclcpp::Node>(
-        "sloth_core_container",
+        "coreography",
         rclcpp::NodeOptions()
             .allow_undeclared_parameters(true)
             .automatically_declare_parameters_from_overrides(true));
@@ -35,7 +35,7 @@ int main(int argc, char ** argv) {
         config = parse_config(config_node);
     } catch (const std::exception& e) {
         // e.g. a parameter of the wrong type (use_intra_process_comms: "true" instead of true)
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Invalid config, shutting down: %s", e.what());
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Invalid config, shutting down: %s", e.what());
         rclcpp::shutdown();
         return 1;
     }
@@ -76,7 +76,7 @@ int main(int argc, char ** argv) {
             pin_current_thread(process_cpus);
         }
     } catch (const std::exception& e) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Failed to load nodes, shutting down: %s", e.what());
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Failed to load nodes, shutting down: %s", e.what());
         rclcpp::shutdown();
         return 1;
     }
@@ -95,9 +95,9 @@ int main(int argc, char ** argv) {
 
     // Publish one diagnostic_msgs/DiagnosticStatus per thread of this process (mirroring
     // `ps -eLo pid,tid,psr,pcpu,comm`), so per-core placement/usage can be observed over ROS.
-    auto diagnostics_node = std::make_shared<rclcpp::Node>("sloth_core_container_diagnostics");
+    auto diagnostics_node = std::make_shared<rclcpp::Node>("coreography_diagnostics");
     auto diagnostics_publisher = diagnostics_node->create_publisher<diagnostic_msgs::msg::DiagnosticArray>(
-        "/diagnostics/sloth_core_container", 10);
+        "/diagnostics/coreography", 10);
     std::vector<ExecutorInfo> executor_infos;
     for (const auto& executor_config : config.executors) {
         ExecutorInfo info;
@@ -142,7 +142,7 @@ int main(int argc, char ** argv) {
         for (size_t j = 0; j < instances.size(); ++j) {
             const auto& node_cfg = executor_config.nodes[j];
             executor->add_node(instances[j].get_node_base_interface(), true);
-            RCLCPP_INFO(rclcpp::get_logger("sloth_core_container"), "Added node %s from library %s to executor %s (intra-process %s)",
+            RCLCPP_INFO(rclcpp::get_logger("coreography"), "Added node %s from library %s to executor %s (intra-process %s)",
                         node_cfg.class_name.c_str(), node_cfg.library_name.c_str(), executor_config.name.c_str(),
                         node_cfg.use_intra_process_comms.value_or(config.use_intra_process_comms) ? "on" : "off");
         }
@@ -158,7 +158,7 @@ int main(int argc, char ** argv) {
             try {
                 executor->spin();
             } catch (const std::exception& e) {
-                RCLCPP_FATAL(rclcpp::get_logger("sloth_core_container"), "Executor %s (nodes: %s) crashed: %s", name.c_str(), node_names.c_str(), e.what());
+                RCLCPP_FATAL(rclcpp::get_logger("coreography"), "Executor %s (nodes: %s) crashed: %s", name.c_str(), node_names.c_str(), e.what());
                 throw;
             }
         });

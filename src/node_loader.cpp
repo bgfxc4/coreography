@@ -1,4 +1,4 @@
-#include "doom/node_loader.hpp"
+#include "coreography/node_loader.hpp"
 
 #include <map>
 #include <memory>
@@ -21,7 +21,7 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
             loader = std::make_unique<class_loader::ClassLoader>(library_name);
         } catch (const std::exception& e) {
             loaders->erase(library_name);
-            RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Failed to load library '%s': %s", library_name.c_str(), e.what());
+            RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Failed to load library '%s': %s", library_name.c_str(), e.what());
             throw;
         }
     }
@@ -30,7 +30,7 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
     try {
         factory = loader->createInstance<rclcpp_components::NodeFactory>(class_name);
     } catch (const std::exception& e) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Failed to create instance of class '%s' from library '%s': %s", class_name.c_str(), library_name.c_str(), e.what());
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Failed to create instance of class '%s' from library '%s': %s", class_name.c_str(), library_name.c_str(), e.what());
         throw;
     }
 
@@ -52,7 +52,7 @@ rclcpp_components::NodeInstanceWrapper create_node_instance(
     try {
         return factory->create_node_instance(options);
     } catch (const std::exception& e) {
-        RCLCPP_FATAL(rclcpp::get_logger("sloth_core_container"), "Node %s (%s) threw in its constructor: %s",
+        RCLCPP_FATAL(rclcpp::get_logger("coreography"), "Node %s (%s) threw in its constructor: %s",
                      node_name.value_or("<default name>").c_str(), class_name.c_str(), e.what());
         throw;
     }

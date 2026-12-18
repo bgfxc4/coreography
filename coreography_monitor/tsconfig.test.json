@@ -1,0 +1,17 @@
+{
+  // Only for `npm test`: compiles the panel's pure logic and the tests for node --test.
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": ".test-build"
+  },
+  "include": ["src/parse.ts", "src/model.ts", "test/**/*.ts", "test/fixtures/*.json"]
+}

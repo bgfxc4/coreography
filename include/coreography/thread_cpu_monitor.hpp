@@ -46,7 +46,7 @@ struct ExecutorInfo {
 //  - an executor (only executor set): the executor's own threads, running its nodes' callbacks
 //  - a node (executor and node set): a thread the node started in its constructor (CAN
 //    threads, a driver, ...)
-//  - nothing: the middleware's threads (dds.*) and doom's own (main, diagnostics, ...)
+//  - nothing: the middleware's threads (dds.*) and the container's own (main, diagnostics, ...)
 // An executor's cpu_usage_percent is the sum of both kinds.
 class ThreadCpuMonitor {
 public:

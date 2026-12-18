@@ -1,0 +1,623 @@
+{
+  "header": {
+    "stamp": {
+      "sec": 1795312834,
+      "nanosec": 217999340
+    },
+    "frame_id": ""
+  },
+  "status": [
+    {
+      "level": "\u0000",
+      "name": "coreography (tid 106343)",
+      "message": "running on cpu core 3 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106343"
+        },
+        {
+          "key": "cpu_core",
+          "value": "3"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography-ust (tid 106344)",
+      "message": "running on cpu core 15 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106344"
+        },
+        {
+          "key": "cpu_core",
+          "value": "15"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography-ust (tid 106345)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106345"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography (tid 106346)",
+      "message": "running on cpu core 15 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106346"
+        },
+        {
+          "key": "cpu_core",
+          "value": "15"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography (tid 106347)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106347"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.shm.wdog (tid 106348)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106348"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.ev.0 (tid 106349)",
+      "message": "running on cpu core 0 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106349"
+        },
+        {
+          "key": "cpu_core",
+          "value": "0"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.udp.26660 (tid 106350)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106350"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.udp.26650 (tid 106351)",
+      "message": "running on cpu core 16 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106351"
+        },
+        {
+          "key": "cpu_core",
+          "value": "16"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.shm.26661 (tid 106352)",
+      "message": "running on cpu core 13 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106352"
+        },
+        {
+          "key": "cpu_core",
+          "value": "13"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.udp.26661 (tid 106353)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106353"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.asyn.0.0 (tid 106354)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106354"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.shm.7000 (tid 106355)",
+      "message": "running on cpu core 16 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106355"
+        },
+        {
+          "key": "cpu_core",
+          "value": "16"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "dds.udp.7000 (tid 106356)",
+      "message": "running on cpu core 19 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106356"
+        },
+        {
+          "key": "cpu_core",
+          "value": "19"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography (tid 106357)",
+      "message": "running on cpu core 11 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106357"
+        },
+        {
+          "key": "cpu_core",
+          "value": "11"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography (tid 106358)",
+      "message": "running on cpu core 1 (allowed: 0-21), 30.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106358"
+        },
+        {
+          "key": "cpu_core",
+          "value": "1"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "30.0"
+        },
+        {
+          "key": "executor",
+          "value": "workers"
+        },
+        {
+          "key": "node",
+          "value": "worker"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "coreography (tid 106359)",
+      "message": "running on cpu core 0 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106359"
+        },
+        {
+          "key": "cpu_core",
+          "value": "0"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "chatter (tid 106360)",
+      "message": "running on cpu core 15 (allowed: 0-21), 1.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106360"
+        },
+        {
+          "key": "cpu_core",
+          "value": "15"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "1.0"
+        },
+        {
+          "key": "executor",
+          "value": "chatter"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "workers (tid 106361)",
+      "message": "running on cpu core 0 (allowed: 0-21), 20.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106361"
+        },
+        {
+          "key": "cpu_core",
+          "value": "0"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "20.0"
+        },
+        {
+          "key": "executor",
+          "value": "workers"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "workers (tid 106385)",
+      "message": "running on cpu core 14 (allowed: 0-21), 0.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "pid",
+          "value": "106343"
+        },
+        {
+          "key": "tid",
+          "value": "106385"
+        },
+        {
+          "key": "cpu_core",
+          "value": "14"
+        },
+        {
+          "key": "cpus_allowed",
+          "value": "0-21"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "0.0"
+        },
+        {
+          "key": "executor",
+          "value": "workers"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "executor chatter",
+      "message": "cpu process, 1.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "cpu_ids",
+          "value": "process"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "1.0"
+        }
+      ]
+    },
+    {
+      "level": "\u0000",
+      "name": "executor workers",
+      "message": "cpu process, 50.0% cpu usage",
+      "hardware_id": "106343",
+      "values": [
+        {
+          "key": "cpu_ids",
+          "value": "process"
+        },
+        {
+          "key": "cpu_usage_percent",
+          "value": "50.0"
+        }
+      ]
+    }
+  ]
+}

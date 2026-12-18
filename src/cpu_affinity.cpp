@@ -1,4 +1,4 @@
-#include "doom/cpu_affinity.hpp"
+#include "coreography/cpu_affinity.hpp"
 
 #include <cerrno>
 #include <cstring>
@@ -31,7 +31,7 @@ void pin_thread(std::thread& t, const std::vector<int>& cpu_ids) {
 
     int rc = pthread_setaffinity_np(t.native_handle(), sizeof(cpu_set_t), &cpuset);
     if (rc != 0) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling pthread_setaffinity_np: %d", rc);
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Error calling pthread_setaffinity_np: %d", rc);
     }
 }
 
@@ -45,7 +45,7 @@ bool pin_thread_id(pid_t tid, const std::vector<int>& cpu_ids) {
     if (sched_setaffinity(tid, sizeof(cpu_set_t), &cpuset) != 0) {
         // a thread exiting between listing and pinning it is harmless, hence ESRCH is ignored
         if (errno != ESRCH) {
-            RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity for tid %d: %s", tid, std::strerror(errno));
+            RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Error calling sched_setaffinity for tid %d: %s", tid, std::strerror(errno));
         }
         return false;
     }
@@ -85,7 +85,7 @@ void pin_current_thread(const std::vector<int>& cpu_ids) {
     const cpu_set_t cpuset = to_cpu_set(cpu_ids);
 
     if (sched_setaffinity(0, sizeof(cpu_set_t), &cpuset) != 0) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_setaffinity: %s", std::strerror(errno));
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Error calling sched_setaffinity: %s", std::strerror(errno));
     }
 }
 
@@ -94,7 +94,7 @@ std::vector<int> current_thread_cpus() {
     CPU_ZERO(&cpuset);
     std::vector<int> cpu_ids;
     if (sched_getaffinity(0, sizeof(cpu_set_t), &cpuset) != 0) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling sched_getaffinity: %s", std::strerror(errno));
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Error calling sched_getaffinity: %s", std::strerror(errno));
         return cpu_ids;
     }
     for (int cpu_id = 0; cpu_id < CPU_SETSIZE; ++cpu_id) {
@@ -109,6 +109,6 @@ void set_thread_name(std::thread& t, const std::string& name) {
     const std::string truncated = name.substr(0, 15);
     int rc = pthread_setname_np(t.native_handle(), truncated.c_str());
     if (rc != 0) {
-        RCLCPP_ERROR(rclcpp::get_logger("sloth_core_container"), "Error calling pthread_setname_np: %d", rc);
+        RCLCPP_ERROR(rclcpp::get_logger("coreography"), "Error calling pthread_setname_np: %d", rc);
     }
 }

@@ -1,4 +1,4 @@
-#include "doom/thread_cpu_monitor.hpp"
+#include "coreography/thread_cpu_monitor.hpp"
 
 #include <dirent.h>
 #include <unistd.h>

@@ -41,7 +41,7 @@ struct ContainerConfig {
 };
 
 // Parse a flat map of parameter key -> rclcpp::Parameter into a ContainerConfig.
-// Expected keys (relative to node "sloth_core_container", see README.md):
+// Expected keys (relative to node "coreography", see README.md):
 //  - process_cpu_ids <optional, int array>
 //  - use_intra_process_comms <optional, bool, default false, default for every node>
 //  - executors.<executor>.cpu_ids <optional, int array>
